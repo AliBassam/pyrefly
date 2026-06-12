@@ -193,13 +193,22 @@ impl<'a, Ans: LookupAnswer> AnswersSolver<'a, Ans> {
     /// promote(list) == list[Any]
     /// instantiate(list) == list[T]
     pub fn promote(&self, cls: &Class, range: TextRange, errors: &ErrorCollector) -> Type {
+        let tparams = self.get_class_tparams(cls);
+        let entity = {
+            let param_names: Vec<&str> = tparams.iter().map(|q| q.name().as_str()).collect();
+            if param_names.is_empty() {
+                format!("class `{}`", cls.name())
+            } else {
+                format!("class `{}[{}]`", cls.name(), param_names.join(", "))
+            }
+        };
         let targs = self.create_default_targs(
-            self.get_class_tparams(cls),
+            tparams,
             Some(&|tparam: &Quantified| {
                 Self::add_implicit_any_error(
                     errors,
                     range,
-                    format!("class `{}`", cls.name()),
+                    entity.clone(),
                     Some(tparam.name().as_str()),
                 );
             }),
@@ -213,13 +222,26 @@ impl<'a, Ans: LookupAnswer> AnswersSolver<'a, Ans> {
         range: TextRange,
         errors: &ErrorCollector,
     ) -> Type {
+        let entity = {
+            let param_names: Vec<&str> =
+                forall.tparams.iter().map(|q| q.name().as_str()).collect();
+            if param_names.is_empty() {
+                format!("type alias `{}`", forall.body.name())
+            } else {
+                format!(
+                    "type alias `{}[{}]`",
+                    forall.body.name(),
+                    param_names.join(", ")
+                )
+            }
+        };
         let targs = self.create_default_targs(
             forall.tparams.dupe(),
             Some(&|tparam: &Quantified| {
                 Self::add_implicit_any_error(
                     errors,
                     range,
-                    format!("type alias `{}`", forall.body.name()),
+                    entity.clone(),
                     Some(tparam.name().as_str()),
                 );
             }),
